@@ -12,7 +12,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import team.creative.creativecore.client.CreativeCoreClient;
 import team.creative.littleframes.LittleFrames;
 import team.creative.littleframes.LittleFramesRegistry;
-import team.creative.littleframes.client.display.FrameVideoDisplay;
+import team.creative.littleframes.client.display.FrameDisplay;
 
 @OnlyIn(Dist.CLIENT)
 public class LittleFramesClient {
@@ -31,13 +31,13 @@ public class LittleFramesClient {
     
     @SubscribeEvent
     public static void render(ClientTickEvent.Pre event) {
-        FrameVideoDisplay.tick();
+        FrameDisplay.tick();
     }
     
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
-            FrameVideoDisplay.unload();
+            FrameDisplay.unload();
         }
     }
     

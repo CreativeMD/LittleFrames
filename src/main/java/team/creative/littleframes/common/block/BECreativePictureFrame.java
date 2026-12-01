@@ -1,13 +1,7 @@
 package team.creative.littleframes.common.block;
 
-import static team.creative.littleframes.LittleFrames.LOGGER;
-
 import java.net.URI;
 
-import org.watermedia.api.image.ImageAPI;
-import org.watermedia.api.image.ImageCache;
-
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
@@ -27,8 +21,6 @@ import team.creative.creativecore.common.util.math.vec.Vec3d;
 import team.creative.littleframes.LittleFrames;
 import team.creative.littleframes.LittleFramesRegistry;
 import team.creative.littleframes.client.display.FrameDisplay;
-import team.creative.littleframes.client.display.FramePictureDisplay;
-import team.creative.littleframes.client.display.FrameVideoDisplay;
 import team.creative.littleframes.common.data.LittleFrameData;
 import team.creative.littleframes.common.packet.CreativePictureFramePacket;
 
@@ -50,9 +42,6 @@ public class BECreativePictureFrame extends BlockEntityCreative {
     private boolean released = false;
     
     private boolean shouldConvert = false;
-    
-    @OnlyIn(Dist.CLIENT)
-    public ImageCache cache;
     
     @OnlyIn(Dist.CLIENT)
     public FrameDisplay display;
@@ -81,48 +70,16 @@ public class BECreativePictureFrame extends BlockEntityCreative {
             return null;
         }
         
-        if (released) {
-            cache = null;
-            return null;
-        }
-        
-        if (cache == null && !data.hasURI()) {
+        if (released || !data.hasURI()) {
             this.cleanDisplay();
             return null;
         }
         
-        if (cache == null || (data.hasURI() && !cache.uri.equals(data.getURI()))) {
-            cache = ImageAPI.getCache(data.getURI(), Minecraft.getInstance());
+        if (display == null || (data.hasURI() && !display.uri.equals(data.getURI()))) {
             cleanDisplay();
+            display = FrameDisplay.createVideoDisplay(new Vec3d(worldPosition), data);
         }
-        
-        switch (cache.getStatus()) {
-            case READY -> {
-                if (display != null)
-                    return display;
-                if (cache.isVideo())
-                    return display = FrameVideoDisplay.createVideoDisplay(new Vec3d(worldPosition), data);
-                else
-                    return display = new FramePictureDisplay(cache);
-            }
-            case WAITING -> {
-                cleanDisplay();
-                cache.load();
-                return display;
-            }
-            case LOADING, FAILED -> {
-                return null;
-            }
-            case FORGOTTEN -> {
-                LOGGER.warn("Cached picture is forgotten, cleaning and reloading");
-                cache = null;
-                return null;
-            }
-            default -> {
-                LOGGER.warn("WATERMeDIA Behavior is modified, this shouldn't be executed");
-                return null;
-            }
-        }
+        return display;
     }
     
     @OnlyIn(Dist.CLIENT)
@@ -266,8 +223,8 @@ public class BECreativePictureFrame extends BlockEntityCreative {
                 if (be.data.refreshInterval > 0) {
                     if (be.data.refreshCounter <= 0) {
                         be.data.refreshCounter = be.data.refreshInterval;
-                        if (be.cache != null)
-                            be.cache.reload();
+                        if (be.display != null)
+                            be.display.reload();
                     } else
                         be.data.refreshCounter--;
                 }

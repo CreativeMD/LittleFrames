@@ -71,7 +71,8 @@ runs {
 dependencies {
     implementation "net.neoforged:neoforge:${forge_version}"
     
-    implementation "com.github.WaterMediaTeam:watermedia:${watermedia_version}"
+    implementation "com.github.SrRapero720:watermedia:${watermedia_version}" 
+    implementation "com.github.SrRapero720:watermedia-binaries:${watermedia_binaries_version}"
     
     implementation project(':CreativeCore')
     implementation project(':LittleTiles')
@@ -80,6 +81,7 @@ dependencies {
     //compileOnly "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }
 
+modMixins = [ "littleframes.mixins.json" ]
 modDependencies = [
     [ modId: "creativecore", type: "required", ordering: "NONE", side: "BOTH", versionRange: creativecore_version ],
     [ modId: "watermedia", type: "required", ordering: "NONE", side: "CLIENT", versionRange: watermedia_version_range ]

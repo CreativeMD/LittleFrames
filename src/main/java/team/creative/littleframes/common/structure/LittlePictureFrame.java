@@ -1,13 +1,10 @@
 package team.creative.littleframes.common.structure;
 
-import static team.creative.littleframes.LittleFrames.LOGGER;
-
 import java.net.URI;
 
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
-import org.watermedia.api.image.ImageAPI;
-import org.watermedia.api.image.ImageCache;
+import org.watermedia.api.player.MediaPlayer;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -18,7 +15,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
@@ -42,8 +38,6 @@ import team.creative.creativecore.common.util.mc.ColorUtils;
 import team.creative.littleframes.LittleFrames;
 import team.creative.littleframes.LittleTilesIntegration;
 import team.creative.littleframes.client.display.FrameDisplay;
-import team.creative.littleframes.client.display.FramePictureDisplay;
-import team.creative.littleframes.client.display.FrameVideoDisplay;
 import team.creative.littleframes.common.data.LittleFrameData;
 import team.creative.littleframes.common.packet.LittlePictureFramePacket;
 import team.creative.littletiles.common.block.little.tile.LittleTileContext;
@@ -71,9 +65,6 @@ public class LittlePictureFrame extends LittleStructure {
     public boolean released = false;
     
     @OnlyIn(Dist.CLIENT)
-    public ImageCache cache;
-    
-    @OnlyIn(Dist.CLIENT)
     public FrameDisplay display;
     
     public LittlePictureFrame(LittleStructureType type, IStructureParentCollection mainBlock) {
@@ -96,52 +87,16 @@ public class LittlePictureFrame extends LittleStructure {
             return null;
         }
         
-        if (released) {
-            cache = null;
-            return null;
-        }
-        
-        if (cache == null && !data.hasURI()) {
+        if (released || !data.hasURI()) {
             this.cleanDisplay();
             return null;
         }
         
-        if (cache == null || (data.hasURI() && !cache.uri.equals(data.getURI()))) {
-            cache = ImageAPI.getCache(data.getURI(), Minecraft.getInstance());
+        if (display == null || (data.hasURI() && !display.uri.equals(data.getURI()))) {
             cleanDisplay();
+            display = FrameDisplay.createVideoDisplay(new Vec3d(getStructurePos()), data);
         }
-        
-        switch (cache.getStatus()) {
-            case READY -> {
-                if (display != null)
-                    return display;
-                if (cache.isVideo())
-                    return display = FrameVideoDisplay.createVideoDisplay(new Vec3d(getStructurePos()), data);
-                else
-                    return display = new FramePictureDisplay(cache);
-            }
-            case WAITING -> {
-                cleanDisplay();
-                cache.load();
-                return display;
-            }
-            case FAILED -> {
-                return null;
-            }
-            case FORGOTTEN -> {
-                LOGGER.warn("Cached picture is forgotten, cleaning and reloading");
-                cache = null;
-                return null;
-            }
-            case LOADING -> {
-                // missing impl
-                return null;
-            }
-            default -> {
-                LOGGER.warn("WATERMeDIA Behavior is modified, this shouldn't be executed");
-                return null;
-            }
-        }
+        return display;
     }
     
     @OnlyIn(Dist.CLIENT)
@@ -213,18 +168,18 @@ public class LittlePictureFrame extends LittleStructure {
         }
         
         FrameDisplay display = requestDisplay();
-        if (display == null)
+        if (display == null || !display.ready())
             return;
-        
-        display.prepare(data, getOutput(0).getState().any());
         
         RenderSystem.enableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.setShaderColor(data.brightness, data.brightness, data.brightness, data.alpha);
-        int texture = display.texture();
-        RenderSystem.bindTexture(texture);
-        RenderSystem.setShaderTexture(0, texture);
+        long texture = display.texture();
+        if (texture == MediaPlayer.NO_TEXTURE)
+            return;
+        RenderSystem.bindTexture((int) texture);
+        RenderSystem.setShaderTexture(0, (int) texture);
         
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
@@ -283,8 +238,8 @@ public class LittlePictureFrame extends LittleStructure {
             if (data.refreshInterval > 0) {
                 if (data.refreshCounter <= 0) {
                     data.refreshCounter = data.refreshInterval;
-                    if (cache != null)
-                        cache.reload();
+                    if (display != null)
+                        display.reload();
                 } else
                     data.refreshCounter--;
             }

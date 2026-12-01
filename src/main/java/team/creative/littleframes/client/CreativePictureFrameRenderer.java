@@ -2,6 +2,7 @@ package team.creative.littleframes.client;
 
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.watermedia.api.player.MediaPlayer;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -54,22 +55,20 @@ public class CreativePictureFrameRenderer implements BlockEntityRenderer<BECreat
         }
         
         FrameDisplay display = frame.requestDisplay();
-        if (display == null)
+        if (display == null || !display.ready())
             return;
-        
-        display.prepare(frame.data, frame.playing);
         
         RenderSystem.enableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
             GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.setShaderColor(frame.data.brightness, frame.data.brightness, frame.data.brightness, frame.data.alpha);
-        int texture = display.texture();
+        long texture = display.texture();
         
-        if (texture == -1)
+        if (texture == MediaPlayer.NO_TEXTURE)
             return;
-        RenderSystem.bindTexture(texture);
-        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.bindTexture((int) texture);
+        RenderSystem.setShaderTexture(0, (int) texture);
         
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);

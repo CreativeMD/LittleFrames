@@ -3,10 +3,6 @@ package team.creative.littleframes.client.gui;
 import java.net.URI;
 import java.net.URISyntaxException;
 
-import org.watermedia.api.image.ImageAPI;
-import org.watermedia.api.image.ImageCache;
-
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.EndTag;
 import net.minecraft.network.chat.Component;
@@ -32,7 +28,6 @@ import team.creative.creativecore.common.gui.flow.GuiFlow;
 import team.creative.creativecore.common.gui.style.Icon;
 import team.creative.creativecore.common.gui.sync.GuiSyncLocal;
 import team.creative.creativecore.common.util.mc.ColorUtils;
-import team.creative.creativecore.common.util.text.TextBuilder;
 import team.creative.creativecore.common.util.text.TextMapBuilder;
 import team.creative.littleframes.LittleFrames;
 import team.creative.littleframes.common.block.BECreativePictureFrame;
@@ -182,10 +177,10 @@ public class GuiCreativePictureFrame extends GuiLayer {
         url = new GuiUrlTextfield(save, "url", frame.data.getURIPath());
         add(url);
         GuiLabel error = new GuiLabel("error").setDefaultColor(ColorUtils.RED);
-        if (frame.isClient() && frame.cache != null) {
-            if (frame.cache.getStatus().equals(ImageCache.Status.FAILED)) {
-                Exception e = frame.cache.getException();
-                if (frame.cache.isVideo()) {
+        if (frame.isClient() && frame.display != null) {
+            if (frame.display.mrl.status().failed()) {
+                Throwable e = frame.display.mrl.exception();
+                if (frame.display.isVideo()) {
                     if (!LittleFrames.CONFIG.useVLC)
                         error.setTitle(Component.literal("Image not found"));
                 } else {
@@ -335,11 +330,11 @@ public class GuiCreativePictureFrame extends GuiLayer {
         save.setEnabled(LittleFrames.CONFIG.canUse(getPlayer(), url.getText()));
         bottom.add(save);
         bottom.add(new GuiButton("reload", x -> {
-            if (Screen.hasShiftDown())
+            /*if (Screen.hasShiftDown())
                 ImageAPI.reloadCache();
-            else if (frame.cache != null)
-                frame.cache.reload();
-        }).setTranslate("gui.creative_frame.reload").setTooltip(new TextBuilder().translate("gui.creative_frame.reloadtooltip").build()));
+            else*/ if (frame.display != null)
+                frame.display.reload();
+        }).setTranslate("gui.creative_frame.reload"));
         
     }
     

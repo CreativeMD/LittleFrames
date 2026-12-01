@@ -1,0 +1,12 @@
+{
+    "required": true,
+    "package": "team.creative.littleframes.mixin",
+    "compatibilityLevel": "JAVA_21",
+    "refmap": "littleframes.mixins.refmap.json",
+    "mixins": [
+    ],
+    "client": [
+        "MinecraftAccessor"
+    ],
+    "minVersion": "0.8"
+}

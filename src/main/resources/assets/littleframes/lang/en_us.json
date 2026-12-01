@@ -20,7 +20,6 @@
     "gui.creative_frame.speed": "speed",
     "gui.creative_frame.range": "range",
     "gui.creative_frame.loop": "loop",
-    "gui.creative_frame.reloadtooltip": "Hold shift to reload all",
     "gui.creative_frame.reload": "reload",
      "gui.creative_frame.autoReload": "Auto Reload",
     "gui.little_frame.fitmode.CROP": "crop",
