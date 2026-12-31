@@ -2,7 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'com.modrinth.minotaur' version '2.+'
-    id 'net.neoforged.gradle.userdev' version '7.0.+'
+    id 'net.neoforged.moddev' version '2.0.+'
 }
 
 repositories {
@@ -52,33 +52,38 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 project.evaluationDependsOn(":LittleTiles")
 
-runs {  
-    configureEach {
-        workingDirectory project.file('run')
-        systemProperty 'forge.logging.console.level', 'debug'
-        
-        modSource project(":CreativeCore").sourceSets.main
-        modSource project.sourceSets.main
+neoForge {
+    version = "${forge_version}"
+    validateAccessTransformers = true
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
     }
-    
-    client {
-    }
-    
-    server {
+
+    mods {
+        LittleFrames {
+            sourceSet sourceSets.main
+        }
+        LittleTiles {
+            sourceSet project(':LittleTiles').sourceSets.main
+        }
+        CreativeCore {
+            sourceSet project(':CreativeCore').sourceSets.main
+        }
     }
 }
 
 dependencies {
-    implementation "net.neoforged:neoforge:${forge_version}"
-    
     implementation "com.github.SrRapero720:watermedia:${watermedia_version}" 
     implementation "com.github.SrRapero720:watermedia-binaries:${watermedia_binaries_version}"
     
     implementation project(':CreativeCore')
     implementation project(':LittleTiles')
-    
-    compileOnly "net.fabricmc:fabric-loader:${fabric_version}"
-    //compileOnly "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }
 
 modMixins = [ "littleframes.mixins.json" ]
